@@ -1,3 +1,4 @@
+
 name: mkg_shop_qr
 description: MKG Shop QR App
 publish_to: 'none'
@@ -5,11 +6,18 @@ publish_to: 'none'
 version: 1.0.0+1
 
 environment:
-  sdk: '>=3.0.0 <4.0.0'
+  sdk: '>=3.6.0 <4.0.0'
 
 dependencies:
-  flutter: 
+  flutter:
     sdk: flutter
+
   qr_flutter: ^4.1.0
+  image_picker: ^1.2.0
+  firebase_core: ^4.15.2
+  cloud_firestore: ^6.10.2
+  firebase_storage: ^13.6.1
+  url_launcher: ^6.3.2
+
 flutter:
   uses-material-design: true
