@@ -1,5 +1,7 @@
 
+
 import 'package:flutter/material.dart';
+import 'package:qr_flutter/qr_flutter.dart';
 
 void main() {
   runApp(const MKGShopQR());
@@ -22,8 +24,24 @@ class MKGShopQR extends StatelessWidget {
   }
 }
 
-class HomePage extends StatelessWidget {
+class HomePage extends StatefulWidget {
   const HomePage({super.key});
+
+  @override
+  State<HomePage> createState() => _HomePageState();
+}
+
+class _HomePageState extends State<HomePage> {
+  final TextEditingController controller =
+      TextEditingController();
+
+  String qrData = '';
+
+  @override
+  void dispose() {
+    controller.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -33,13 +51,16 @@ class HomePage extends StatelessWidget {
         backgroundColor: Colors.blue,
         foregroundColor: Colors.white,
       ),
-      body: Center(
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.all(20),
         child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            const Icon(Icons.qr_code_2,
-                size: 100, color: Colors.blue),
-            const SizedBox(height: 20),
+            const SizedBox(height: 25),
+            const Icon(
+              Icons.qr_code_2,
+              size: 100,
+              color: Colors.blue,
+            ),
             const Text(
               'Welcome to MKG Shop QR',
               style: TextStyle(
@@ -47,13 +68,41 @@ class HomePage extends StatelessWidget {
                 fontWeight: FontWeight.bold,
               ),
             ),
-            const SizedBox(height: 15),
-            const Text('Your Shop, Your QR'),
-            const SizedBox(height: 30),
+            const SizedBox(height: 25),
+            TextField(
+              controller: controller,
+              decoration: const InputDecoration(
+                labelText: 'Enter Shop Name or Link',
+                border: OutlineInputBorder(),
+              ),
+            ),
+            const SizedBox(height: 20),
             ElevatedButton(
-              onPressed: () {},
+              onPressed: () {
+                if (controller.text.trim().isNotEmpty) {
+                  setState(() {
+                    qrData = controller.text.trim();
+                  });
+                }
+              },
               child: const Text('Create QR Code'),
             ),
+            const SizedBox(height: 25),
+            if (qrData.isNotEmpty) ...[
+              QrImageView(
+                data: qrData,
+                version: QrVersions.auto,
+                size: 220,
+              ),
+              const SizedBox(height: 15),
+              const Text(
+                'Your QR Code is Ready!',
+                style: TextStyle(
+                  fontSize: 20,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+            ],
           ],
         ),
       ),
