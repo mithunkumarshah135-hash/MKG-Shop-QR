@@ -8,7 +8,7 @@ environment:
   sdk: '>=3.0.0 <4.0.0'
 
 dependencies:
-  flutter:
+  flutter:  qr_flutter: ^4.1.0
     sdk: flutter
 
 flutter:
