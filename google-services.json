@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "294348914317",
+    "project_id": "mkg-shop-qr-39f93",
+    "storage_bucket": "mkg-shop-qr-39f93.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:294348914317:android:3fe5c281effe08140d2cc4",
+        "android_client_info": {
+          "package_name": "com.mkg.shopqr"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDQn-y5mxf-vajXnQGxHLVc9PoripT5Hkk"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
