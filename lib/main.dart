@@ -10,6 +10,7 @@ import 'package:qr_flutter/qr_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 const adminPhone = '+918409524596';
+const adminLoginEmail = 'mkg8409524596@mkgshopqr.app';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -73,7 +74,7 @@ class _LoginPageState extends State<LoginPage> {
   Future<void> submit() async {
     final number = phone.text.trim();
     final pass = password.text;
-    if (!RegExp(r'^\d{10}).hasMatch(number)) {
+    if (!RegExp(r'^\d{10}$').hasMatch(number)) {
       setState(() => message = '10 अंकों का मोबाइल नंबर लिखें');
       return;
     }
@@ -220,7 +221,7 @@ class MainPage extends StatelessWidget {
           ),
         ],
       ),
-      body: user.phoneNumber == adminPhone
+      body: user.email == adminLoginEmail
           ? const AdminPage()
           : ShopPage(uid: user.uid),
     );
