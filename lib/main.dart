@@ -63,15 +63,26 @@ class LoginPage extends StatefulWidget {
 
 class _LoginPageState extends State<LoginPage> {
   final phone = TextEditingController();
-  final otp = TextEditingController();
-  String? verificationId;
+  final password = TextEditingController();
   String message = '';
-  bool sent = false;
   bool busy = false;
+  bool isRegister = false;
 
-  Future<void> sendOtp() async {
-    if (phone.text.trim().length != 10) {
+  String get loginEmail => 'mkg${phone.text.trim()}@mkgshopqr.app';
+
+  Future<void> submit() async {
+    final number = phone.text.trim();
+    final pass = password.text;
+    if (!RegExp(r'^\\d{10}$').hasMatch(number)) {
       setState(() => message = '10 अंकों का मोबाइल नंबर लिखें');
+      return;
+    }
+    if (pass.length < 6) {
+      setState(() => message = 'पासवर्ड कम से कम 6 अक्षर का रखें');
+      return;
+    }
+    if (isRegister && '+91$number' == adminPhone) {
+      setState(() => message = 'Admin अकाउंट केवल पहले से बनाए गए अकाउंट से लॉगिन कर सकता है');
       return;
     }
 
@@ -79,55 +90,52 @@ class _LoginPageState extends State<LoginPage> {
       busy = true;
       message = '';
     });
-
-    await FirebaseAuth.instance.verifyPhoneNumber(
-      phoneNumber: '+91${phone.text.trim()}',
-      verificationCompleted: (credential) async {
-        await FirebaseAuth.instance.signInWithCredential(credential);
-      },
-      verificationFailed: (error) {
-        if (mounted) {
-          setState(() {
-            busy = false;
-            message = error.message ?? 'OTP नहीं भेजा गया';
-          });
+    try {
+      if (isRegister) {
+        await FirebaseAuth.instance.createUserWithEmailAndPassword(
+          email: loginEmail,
+          password: pass,
+        );
+      } else {
+        await FirebaseAuth.instance.signInWithEmailAndPassword(
+          email: loginEmail,
+          password: pass,
+        );
+      }
+    } on FirebaseAuthException catch (e) {
+      if (!mounted) return;
+      setState(() {
+        switch (e.code) {
+          case 'email-already-in-use':
+            message = 'यह मोबाइल नंबर पहले से रजिस्टर है। लॉगिन करें।';
+            break;
+          case 'user-not-found':
+          case 'wrong-password':
+          case 'invalid-credential':
+            message = 'मोबाइल नंबर या पासवर्ड गलत है';
+            break;
+          case 'weak-password':
+            message = 'पासवर्ड मजबूत रखें (कम से कम 6 अक्षर)';
+            break;
+          case 'operation-not-allowed':
+            message = 'Firebase में Email/Password लॉगिन चालू करना बाकी है';
+            break;
+          default:
+            message = e.message ?? 'लॉगिन नहीं हुआ। दोबारा कोशिश करें।';
         }
-      },
-      codeSent: (id, token) {
-        if (mounted) {
-          setState(() {
-            verificationId = id;
-            sent = true;
-            busy = false;
-            message = 'OTP भेज दिया गया';
-          });
-        }
-      },
-      codeAutoRetrievalTimeout: (id) {
-        verificationId = id;
-      },
-    );
+      });
+    } catch (_) {
+      if (mounted) setState(() => message = 'समस्या आई। इंटरनेट जाँचकर फिर कोशिश करें।');
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
   }
 
-  Future<void> verifyOtp() async {
-    if (verificationId == null) return;
-
-    setState(() => busy = true);
-
-    try {
-      final credential = PhoneAuthProvider.credential(
-        verificationId: verificationId!,
-        smsCode: otp.text.trim(),
-      );
-      await FirebaseAuth.instance.signInWithCredential(credential);
-    } catch (_) {
-      if (mounted) {
-        setState(() {
-          busy = false;
-          message = 'OTP गलत है';
-        });
-      }
-    }
+  @override
+  void dispose() {
+    phone.dispose();
+    password.dispose();
+    super.dispose();
   }
 
   @override
@@ -137,8 +145,7 @@ class _LoginPageState extends State<LoginPage> {
       body: ListView(
         padding: const EdgeInsets.all(22),
         children: [
-          const Icon(Icons.storefront,
-              size: 75, color: Colors.deepOrange),
+          const Icon(Icons.storefront, size: 75, color: Colors.deepOrange),
           const Text(
             'दुकानदार लॉगिन / रजिस्ट्रेशन',
             textAlign: TextAlign.center,
@@ -155,24 +162,41 @@ class _LoginPageState extends State<LoginPage> {
               border: OutlineInputBorder(),
             ),
           ),
-          if (sent)
-            TextField(
-              controller: otp,
-              maxLength: 6,
-              keyboardType: TextInputType.number,
-              decoration: const InputDecoration(
-                labelText: 'SMS OTP',
-                border: OutlineInputBorder(),
-              ),
+          TextField(
+            controller: password,
+            obscureText: true,
+            decoration: const InputDecoration(
+              labelText: 'पासवर्ड',
+              helperText: 'कम से कम 6 अक्षर',
+              border: OutlineInputBorder(),
             ),
+          ),
+          const SizedBox(height: 8),
           Text(message, style: const TextStyle(color: Colors.red)),
           FilledButton(
-            onPressed: busy ? null : (sent ? verifyOtp : sendOtp),
+            onPressed: busy ? null : submit,
             child: Text(
               busy
                   ? 'प्रतीक्षा करें...'
-                  : (sent ? 'OTP सत्यापित करें' : 'OTP भेजें'),
+                  : (isRegister ? 'नया अकाउंट बनाएँ' : 'लॉगिन करें'),
             ),
+          ),
+          TextButton(
+            onPressed: busy
+                ? null
+                : () => setState(() {
+                      isRegister = !isRegister;
+                      message = '';
+                    }),
+            child: Text(
+              isRegister
+                  ? 'पहले से अकाउंट है? लॉगिन करें'
+                  : 'नए दुकानदार हैं? रजिस्ट्रेशन करें',
+            ),
+          ),
+          const Text(
+            'अब SMS OTP की जरूरत नहीं है। मोबाइल नंबर और पासवर्ड से लॉगिन होगा।',
+            textAlign: TextAlign.center,
           ),
         ],
       ),
@@ -259,6 +283,9 @@ class ShopPage extends StatelessWidget {
                     'facebook': data['facebook'],
                     'location': data['location'],
                     'website': data['website'],
+                    'shopType': data['shopType'],
+                    'description': data['description'],
+                    'media': data['media'] ?? [],
                   }),
                   size: 220,
                 ),
